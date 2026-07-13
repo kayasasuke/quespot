@@ -1,0 +1,47 @@
+'use server';
+
+import { and, eq } from 'drizzle-orm';
+import { headers } from 'next/headers';
+import { revalidatePath } from 'next/cache';
+import { getDatabase } from '@/infrastructure/db/client';
+import { missions } from '@/infrastructure/db/schema';
+import { getAuth } from '@/modules/identity/infrastructure/auth';
+import { CompleteMission } from './application/complete-mission';
+import { ToggleSavedQuest } from './application/toggle-saved-quest';
+import { DrizzleProgressRepository } from './infrastructure/drizzle-progress-repository';
+
+async function requireUserId() {
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  if (!session?.user) throw new Error('AUTHENTICATION_REQUIRED');
+  return session.user.id;
+}
+
+export async function toggleSavedQuestAction(questId: string) {
+  const userId = await requireUserId();
+  const savedQuest = await new ToggleSavedQuest(new DrizzleProgressRepository(userId)).execute(questId);
+  revalidatePath(`/quests/${questId}`);
+  revalidatePath('/mypage');
+  return { saved: savedQuest !== null };
+}
+
+export async function completeMissionAction(questId: string, missionId: string) {
+  const userId = await requireUserId();
+  const missionRows = await getDatabase()
+    .select({ id: missions.id })
+    .from(missions)
+    .where(and(eq(missions.id, missionId), eq(missions.questId, questId)));
+  if (missionRows.length !== 1) throw new Error('MISSION_NOT_FOUND');
+
+  const totalMissions = await getDatabase()
+    .select({ id: missions.id })
+    .from(missions)
+    .where(eq(missions.questId, questId));
+  const progress = await new CompleteMission(new DrizzleProgressRepository(userId)).execute({
+    questId,
+    missionId,
+    totalMissions: totalMissions.length,
+  });
+  revalidatePath(`/quests/${questId}`);
+  revalidatePath('/mypage');
+  return progress;
+}

@@ -1,0 +1,168 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 30% 98%;
+    --foreground: 220 20% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 20% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 20% 12%;
+    --primary: 161 60% 28%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 35 85% 55%;
+    --secondary-foreground: 220 20% 12%;
+    --muted: 40 20% 94%;
+    --muted-foreground: 220 10% 46%;
+    --accent: 22 90% 52%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 40 15% 88%;
+    --input: 40 15% 88%;
+    --ring: 161 60% 28%;
+    --radius: 0.75rem;
+
+    --quest-green: 161 60% 28%;
+    --quest-green-light: 161 50% 42%;
+    --quest-amber: 35 85% 55%;
+    --quest-amber-light: 40 90% 65%;
+    --quest-coral: 22 90% 52%;
+    --quest-coral-light: 22 85% 65%;
+    --quest-navy: 220 40% 18%;
+    --quest-stone: 40 15% 96%;
+
+    /* mobile safe areas */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --bottom-nav-height: 64px;
+
+    --chart-1: 161 60% 28%;
+    --chart-2: 35 85% 55%;
+    --chart-3: 22 90% 52%;
+    --chart-4: 200 70% 45%;
+    --chart-5: 280 50% 55%;
+  }
+  .dark {
+    --background: 220 30% 8%;
+    --foreground: 40 20% 95%;
+    --card: 220 25% 11%;
+    --card-foreground: 40 20% 95%;
+    --popover: 220 25% 11%;
+    --popover-foreground: 40 20% 95%;
+    --primary: 161 50% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 35 70% 50%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 220 20% 16%;
+    --muted-foreground: 220 10% 60%;
+    --accent: 22 80% 55%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 40%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 20% 20%;
+    --input: 220 20% 20%;
+    --ring: 161 50% 42%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
+    /* prevent rubber-band scroll color bleed on iOS */
+    overscroll-behavior: none;
+  }
+}
+
+#mobile-shell {
+  min-height: 100dvh;
+  width: 100%;
+  background: hsl(var(--background));
+}
+
+@layer components {
+  .quest-gradient {
+    background: linear-gradient(135deg, hsl(161 60% 28%) 0%, hsl(161 50% 20%) 100%);
+  }
+
+  .amber-gradient {
+    background: linear-gradient(135deg, hsl(35 85% 55%) 0%, hsl(22 90% 52%) 100%);
+  }
+
+  .hero-gradient {
+    background: linear-gradient(
+      160deg,
+      hsl(161 60% 18%) 0%,
+      hsl(220 40% 14%) 60%,
+      hsl(22 60% 20%) 100%
+    );
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 active:scale-[0.98];
+  }
+
+  .badge-pill {
+    @apply inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold;
+  }
+
+  .section-heading {
+    @apply text-xl font-bold tracking-tight text-foreground;
+  }
+
+  /* Bottom nav safe area */
+  .bottom-nav {
+    height: calc(var(--bottom-nav-height) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Content padding to avoid bottom nav overlap */
+  .page-content {
+    padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 8px);
+    padding-top: 56px; /* mobile header height */
+  }
+
+  /* Touch ripple feel */
+  .touch-item {
+    @apply transition-all duration-150 active:opacity-70 active:scale-[0.97];
+  }
+}
+
+@media (min-width: 768px) {
+  .page-content {
+    padding-top: 64px;
+    padding-bottom: 0;
+  }
+}
+
+/* Thin scrollbar */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.3);
+  border-radius: 99px;
+}
+
+/* Hide scrollbar for horizontal scroll strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
