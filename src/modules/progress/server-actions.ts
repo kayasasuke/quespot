@@ -1,8 +1,8 @@
 'use server';
 
 import { and, eq } from 'drizzle-orm';
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { getDatabase } from '@/infrastructure/db/client';
 import { missions } from '@/infrastructure/db/schema';
 import { getAuth } from '@/modules/identity/infrastructure/auth';
@@ -18,7 +18,9 @@ async function requireUserId() {
 
 export async function toggleSavedQuestAction(questId: string) {
   const userId = await requireUserId();
-  const savedQuest = await new ToggleSavedQuest(new DrizzleProgressRepository(userId)).execute(questId);
+  const savedQuest = await new ToggleSavedQuest(new DrizzleProgressRepository(userId)).execute(
+    questId
+  );
   revalidatePath(`/quests/${questId}`);
   revalidatePath('/mypage');
   return { saved: savedQuest !== null };

@@ -15,6 +15,8 @@ describe('CreateSpotSubmission', () => {
     const submission = await createSubmission.execute({
       title: '川沿いの桜並木',
       description: '春に見頃を迎える散歩道です。',
+      category: 'nature',
+      area: '千代田区',
       location: { latitude: 35.6812, longitude: 139.7671 },
       media: [
         {
@@ -24,6 +26,8 @@ describe('CreateSpotSubmission', () => {
           alt: '桜並木',
         },
       ],
+      registeredBy: 'テストユーザー',
+      ownerUserId: 'user-1',
     });
 
     expect(submission).toMatchObject({
@@ -45,7 +49,11 @@ describe('CreateSpotSubmission', () => {
     const submission = await createSubmission.execute({
       title: '新しいスポット',
       description: '確認が必要な投稿です。',
+      category: 'urban',
+      area: '渋谷区',
       location: { latitude: 35, longitude: 139 },
+      registeredBy: 'テストユーザー',
+      ownerUserId: 'user-1',
       status: 'pending_review',
     });
 

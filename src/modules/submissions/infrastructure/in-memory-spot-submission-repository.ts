@@ -5,6 +5,7 @@ const cloneSubmission = (submission: SpotSubmission): SpotSubmission => ({
   ...submission,
   location: { ...submission.location },
   media: submission.media.map((media) => ({ ...media })),
+  tags: [...submission.tags],
   submittedAt: new Date(submission.submittedAt),
   publishedAt: submission.publishedAt ? new Date(submission.publishedAt) : null,
 });

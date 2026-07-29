@@ -111,13 +111,12 @@ export class DrizzleQuestRepository implements QuestRepository {
     if (criteria.difficulty) conditions.push(eq(quests.difficulty, criteria.difficulty));
     if (search) {
       const pattern = `%${search}%`;
-      conditions.push(
-        or(
-          ilike(quests.title, pattern),
-          ilike(quests.shortDescription, pattern),
-          ilike(quests.description, pattern)
-        )
+      const searchCondition = or(
+        ilike(quests.title, pattern),
+        ilike(quests.shortDescription, pattern),
+        ilike(quests.description, pattern)
       );
+      if (searchCondition) conditions.push(searchCondition);
     }
 
     const orderBy =

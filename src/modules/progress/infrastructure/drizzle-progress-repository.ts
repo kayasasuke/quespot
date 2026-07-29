@@ -1,6 +1,11 @@
 import { and, eq } from 'drizzle-orm';
 import { getDatabase } from '@/infrastructure/db/client';
-import { missionCompletions, missions, questProgress, savedQuests } from '@/infrastructure/db/schema';
+import {
+  missionCompletions,
+  missions,
+  questProgress,
+  savedQuests,
+} from '@/infrastructure/db/schema';
 import type { QuestProgress, SavedQuest } from '../domain/progress';
 import type { ProgressRepository } from '../domain/progress-repository';
 
@@ -31,7 +36,7 @@ export class DrizzleProgressRepository implements ProgressRepository {
 
   async findQuestProgress(questId: string): Promise<QuestProgress | null> {
     const db = getDatabase();
-    const [progress, completions, total] = await Promise.all([
+    const [progressRows, completions, total] = await Promise.all([
       db
         .select()
         .from(questProgress)
@@ -45,6 +50,7 @@ export class DrizzleProgressRepository implements ProgressRepository {
       db.select({ id: missions.id }).from(missions).where(eq(missions.questId, questId)),
     ]);
 
+    const [progress] = progressRows;
     if (!progress) return null;
     return {
       questId,

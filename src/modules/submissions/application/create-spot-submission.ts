@@ -1,5 +1,6 @@
 import type {
   MediaObject,
+  SpotCategory,
   SpotSubmission,
   SubmissionLocation,
   SubmissionStatus,
@@ -9,8 +10,15 @@ import type { SpotSubmissionRepository } from '../domain/spot-submission-reposit
 export interface CreateSpotSubmissionInput {
   title: string;
   description: string;
+  category: SpotCategory;
+  area: string;
   location: SubmissionLocation;
   media?: MediaObject[];
+  tags?: string[];
+  bestTime?: string | null;
+  seasonalNote?: string | null;
+  registeredBy: string;
+  ownerUserId: string;
   status?: SubmissionStatus;
 }
 
@@ -41,8 +49,15 @@ export class CreateSpotSubmission {
       id: this.createId(),
       title: input.title,
       description: input.description,
+      category: input.category,
+      area: input.area,
       location: { ...input.location },
       media: (input.media ?? []).map((media) => ({ ...media })),
+      tags: [...(input.tags ?? [])],
+      bestTime: input.bestTime ?? null,
+      seasonalNote: input.seasonalNote ?? null,
+      registeredBy: input.registeredBy,
+      ownerUserId: input.ownerUserId,
       status,
       submittedAt,
       publishedAt: status === 'published' ? submittedAt : null,
