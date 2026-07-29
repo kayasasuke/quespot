@@ -33,26 +33,28 @@ export class DrizzleSpotSubmissionRepository implements SpotSubmissionRepository
     const image = submission.media.find((media) => media.type === 'image');
     if (!image) throw new Error('SPOT_IMAGE_REQUIRED');
 
-    await getDatabase().insert(spots).values({
-      id: submission.id,
-      title: submission.title,
-      description: submission.description,
-      category: submission.category,
-      latitude: submission.location.latitude,
-      longitude: submission.location.longitude,
-      address: submission.location.address ?? '',
-      area: submission.area,
-      imageUrl: image.url,
-      registeredBy: submission.registeredBy,
-      ownerUserId: submission.ownerUserId,
-      tags: submission.tags,
-      bestTime: submission.bestTime,
-      seasonalNote: submission.seasonalNote,
-      status: submission.status,
-      publishedAt: submission.publishedAt,
-      createdAt: submission.submittedAt,
-      updatedAt: submission.submittedAt,
-    });
+    await getDatabase()
+      .insert(spots)
+      .values({
+        id: submission.id,
+        title: submission.title,
+        description: submission.description,
+        category: submission.category,
+        latitude: submission.location.latitude,
+        longitude: submission.location.longitude,
+        address: submission.location.address ?? '',
+        area: submission.area,
+        imageUrl: image.url,
+        registeredBy: submission.registeredBy,
+        ownerUserId: submission.ownerUserId,
+        tags: submission.tags,
+        bestTime: submission.bestTime,
+        seasonalNote: submission.seasonalNote,
+        status: submission.status,
+        publishedAt: submission.publishedAt,
+        createdAt: submission.submittedAt,
+        updatedAt: submission.submittedAt,
+      });
   }
 
   async findById(id: string): Promise<SpotSubmission | null> {

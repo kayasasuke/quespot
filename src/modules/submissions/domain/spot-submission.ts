@@ -1,6 +1,14 @@
 export type SubmissionStatus = 'published' | 'pending_review' | 'rejected';
 
-export const spotCategories = ['nature', 'food', 'history', 'art', 'nightscape', 'seasonal', 'urban'] as const;
+export const spotCategories = [
+  'nature',
+  'food',
+  'history',
+  'art',
+  'nightscape',
+  'seasonal',
+  'urban',
+] as const;
 
 export type SpotCategory = (typeof spotCategories)[number];
 

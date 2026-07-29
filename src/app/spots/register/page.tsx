@@ -101,10 +101,20 @@ export default function RegisterSpotPage() {
             登録したスポットを公開しました。写真の追加は、次のアップロード対応後に行えます。
           </p>
           <div className="flex flex-col gap-3">
-            <Button className="quest-gradient text-white border-0 font-semibold" onClick={() => router.push('/quests')}>
+            <Button
+              className="quest-gradient text-white border-0 font-semibold"
+              onClick={() => router.push('/quests')}
+            >
               クエストを見る
             </Button>
-            <Button variant="outline" onClick={() => { setSubmitted(false); setStep(0); setForm(emptyForm); }}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSubmitted(false);
+                setStep(0);
+                setForm(emptyForm);
+              }}
+            >
               もう一つ登録する
             </Button>
           </div>
@@ -125,13 +135,32 @@ export default function RegisterSpotPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-between mb-10 relative">
           <div className="absolute top-4 left-0 right-0 h-0.5 bg-border -z-0" />
-          <div className="absolute top-4 left-0 h-0.5 bg-primary -z-0 transition-all duration-500" style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} />
+          <div
+            className="absolute top-4 left-0 h-0.5 bg-primary -z-0 transition-all duration-500"
+            style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }}
+          />
           {STEPS.map((label, index) => (
             <div key={label} className="flex flex-col items-center gap-2 relative z-10">
-              <div className={cn('w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300', index < step ? 'bg-primary text-white' : index === step ? 'bg-primary text-white ring-4 ring-emerald-100' : 'bg-background border-2 border-border text-muted-foreground')}>
+              <div
+                className={cn(
+                  'w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300',
+                  index < step
+                    ? 'bg-primary text-white'
+                    : index === step
+                      ? 'bg-primary text-white ring-4 ring-emerald-100'
+                      : 'bg-background border-2 border-border text-muted-foreground'
+                )}
+              >
                 {index < step ? <CheckCircle2 className="w-4 h-4" /> : index + 1}
               </div>
-              <span className={cn('text-xs font-medium hidden sm:block', index === step ? 'text-primary' : 'text-muted-foreground')}>{label}</span>
+              <span
+                className={cn(
+                  'text-xs font-medium hidden sm:block',
+                  index === step ? 'text-primary' : 'text-muted-foreground'
+                )}
+              >
+                {label}
+              </span>
             </div>
           ))}
         </div>
@@ -140,12 +169,62 @@ export default function RegisterSpotPage() {
           <div className="space-y-6">
             <div className="bg-card border border-border rounded-2xl p-6 space-y-5">
               <h2 className="font-bold text-lg text-foreground">基本情報</h2>
-              <Field label="スポット名" required><Input placeholder="例：夕焼けが美しい河川敷の展望デッキ" value={form.title} onChange={(event) => setField('title', event.target.value)} className="rounded-xl" /></Field>
-              <Field label="一言説明" required><Input placeholder="例：地元の人しか知らない、絶景の夕暮れスポット" value={form.shortDescription} onChange={(event) => setField('shortDescription', event.target.value)} className="rounded-xl" /></Field>
-              <Field label="詳細説明"><Textarea placeholder="このスポットの魅力、アクセス方法、注意事項などを詳しく書いてください..." value={form.description} onChange={(event) => setField('description', event.target.value)} className="rounded-xl min-h-28" /></Field>
-              <div className="space-y-2"><Label className="font-medium">カテゴリ <span className="text-destructive">*</span></Label><div className="grid grid-cols-3 sm:grid-cols-4 gap-2">{CATEGORIES.map(({ id, label, emoji }) => <button type="button" key={id} onClick={() => setField('category', id)} aria-pressed={form.category === id} className={cn('flex flex-col items-center gap-1.5 p-3 rounded-xl border text-sm font-medium transition-all', form.category === id ? 'border-primary bg-emerald-50 text-primary' : 'border-border bg-card text-muted-foreground hover:border-primary/40')}><span className="text-xl">{emoji}</span><span className="text-xs text-center leading-tight">{label}</span></button>)}</div></div>
+              <Field label="スポット名" required>
+                <Input
+                  placeholder="例：夕焼けが美しい河川敷の展望デッキ"
+                  value={form.title}
+                  onChange={(event) => setField('title', event.target.value)}
+                  className="rounded-xl"
+                />
+              </Field>
+              <Field label="一言説明" required>
+                <Input
+                  placeholder="例：地元の人しか知らない、絶景の夕暮れスポット"
+                  value={form.shortDescription}
+                  onChange={(event) => setField('shortDescription', event.target.value)}
+                  className="rounded-xl"
+                />
+              </Field>
+              <Field label="詳細説明">
+                <Textarea
+                  placeholder="このスポットの魅力、アクセス方法、注意事項などを詳しく書いてください..."
+                  value={form.description}
+                  onChange={(event) => setField('description', event.target.value)}
+                  className="rounded-xl min-h-28"
+                />
+              </Field>
+              <div className="space-y-2">
+                <Label className="font-medium">
+                  カテゴリ <span className="text-destructive">*</span>
+                </Label>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {CATEGORIES.map(({ id, label, emoji }) => (
+                    <button
+                      type="button"
+                      key={id}
+                      onClick={() => setField('category', id)}
+                      aria-pressed={form.category === id}
+                      className={cn(
+                        'flex flex-col items-center gap-1.5 p-3 rounded-xl border text-sm font-medium transition-all',
+                        form.category === id
+                          ? 'border-primary bg-emerald-50 text-primary'
+                          : 'border-border bg-card text-muted-foreground hover:border-primary/40'
+                      )}
+                    >
+                      <span className="text-xl">{emoji}</span>
+                      <span className="text-xs text-center leading-tight">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="bg-card border border-border rounded-2xl p-6"><h2 className="font-bold text-lg text-foreground mb-2">写真</h2><p className="rounded-xl bg-muted p-5 text-sm text-muted-foreground">写真アップロードはSupabase Storage連携のPRで追加します。現時点では保存時に既定画像を設定します。</p></div>
+            <div className="bg-card border border-border rounded-2xl p-6">
+              <h2 className="font-bold text-lg text-foreground mb-2">写真</h2>
+              <p className="rounded-xl bg-muted p-5 text-sm text-muted-foreground">
+                写真アップロードはSupabase
+                Storage連携のPRで追加します。現時点では保存時に既定画像を設定します。
+              </p>
+            </div>
           </div>
         )}
 
@@ -153,28 +232,174 @@ export default function RegisterSpotPage() {
           <div className="space-y-6">
             <div className="bg-card border border-border rounded-2xl p-6 space-y-5">
               <h2 className="font-bold text-lg text-foreground">スポット詳細</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><Field label="エリア" required><Input placeholder="例：世田谷区" value={form.area} onChange={(event) => setField('area', event.target.value)} className="rounded-xl" /></Field><Field label="住所・目安" required><Input placeholder="例：〇〇公園付近" value={form.address} onChange={(event) => setField('address', event.target.value)} className="rounded-xl" /></Field><Field label="緯度" required><Input inputMode="decimal" placeholder="例：35.681236" value={form.latitude} onChange={(event) => setField('latitude', event.target.value)} className="rounded-xl" /></Field><Field label="経度" required><Input inputMode="decimal" placeholder="例：139.767125" value={form.longitude} onChange={(event) => setField('longitude', event.target.value)} className="rounded-xl" /></Field></div>
-              <div className="space-y-2"><p className="text-sm font-medium">位置をマップで確認（地図連携は今後対応）</p><div className="relative bg-muted rounded-xl h-40 flex items-center justify-center"><div className="text-center"><MapPin className="w-8 h-8 text-primary mx-auto mb-2" /><p className="text-xs text-muted-foreground">緯度・経度を入力してください</p></div></div></div>
-              <Field label="ベストタイム"><Input placeholder="例：日没30分前〜日没後15分" value={form.bestTime} onChange={(event) => setField('bestTime', event.target.value)} className="rounded-xl" /><p className="text-xs text-muted-foreground flex items-center gap-1"><Info className="w-3 h-3" />このスポットをいつ訪れると最もよいかを教えてください</p></Field>
-              <Field label="季節の補足"><Input placeholder="例：春（3月下旬〜4月上旬）は桜が見頃" value={form.seasonalNote} onChange={(event) => setField('seasonalNote', event.target.value)} className="rounded-xl" /></Field>
-              <Field label="タグ"><Input placeholder="例：夕焼け, 散歩, 写真, 無料（カンマ区切り）" value={form.tags} onChange={(event) => setField('tags', event.target.value)} className="rounded-xl" /></Field>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="エリア" required>
+                  <Input
+                    placeholder="例：世田谷区"
+                    value={form.area}
+                    onChange={(event) => setField('area', event.target.value)}
+                    className="rounded-xl"
+                  />
+                </Field>
+                <Field label="住所・目安" required>
+                  <Input
+                    placeholder="例：〇〇公園付近"
+                    value={form.address}
+                    onChange={(event) => setField('address', event.target.value)}
+                    className="rounded-xl"
+                  />
+                </Field>
+                <Field label="緯度" required>
+                  <Input
+                    inputMode="decimal"
+                    placeholder="例：35.681236"
+                    value={form.latitude}
+                    onChange={(event) => setField('latitude', event.target.value)}
+                    className="rounded-xl"
+                  />
+                </Field>
+                <Field label="経度" required>
+                  <Input
+                    inputMode="decimal"
+                    placeholder="例：139.767125"
+                    value={form.longitude}
+                    onChange={(event) => setField('longitude', event.target.value)}
+                    className="rounded-xl"
+                  />
+                </Field>
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">位置をマップで確認（地図連携は今後対応）</p>
+                <div className="relative bg-muted rounded-xl h-40 flex items-center justify-center">
+                  <div className="text-center">
+                    <MapPin className="w-8 h-8 text-primary mx-auto mb-2" />
+                    <p className="text-xs text-muted-foreground">緯度・経度を入力してください</p>
+                  </div>
+                </div>
+              </div>
+              <Field label="ベストタイム">
+                <Input
+                  placeholder="例：日没30分前〜日没後15分"
+                  value={form.bestTime}
+                  onChange={(event) => setField('bestTime', event.target.value)}
+                  className="rounded-xl"
+                />
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Info className="w-3 h-3" />
+                  このスポットをいつ訪れると最もよいかを教えてください
+                </p>
+              </Field>
+              <Field label="季節の補足">
+                <Input
+                  placeholder="例：春（3月下旬〜4月上旬）は桜が見頃"
+                  value={form.seasonalNote}
+                  onChange={(event) => setField('seasonalNote', event.target.value)}
+                  className="rounded-xl"
+                />
+              </Field>
+              <Field label="タグ">
+                <Input
+                  placeholder="例：夕焼け, 散歩, 写真, 無料（カンマ区切り）"
+                  value={form.tags}
+                  onChange={(event) => setField('tags', event.target.value)}
+                  className="rounded-xl"
+                />
+              </Field>
             </div>
           </div>
         )}
 
-        {step === 2 && <div className="bg-card border border-border rounded-2xl p-5 space-y-4"><h2 className="font-bold text-lg">登録内容の確認</h2><dl className="space-y-3 text-sm"><Summary label="スポット名" value={form.title} /><Summary label="カテゴリ" value={CATEGORIES.find((category) => category.id === form.category)?.label ?? ''} /><Summary label="エリア" value={form.area} /><Summary label="位置情報" value={form.latitude && form.longitude ? `${form.latitude}, ${form.longitude}` : ''} /></dl><div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-800">登録後すぐにスポットとして公開します。クエストとミッションの作成は、専用の作成フローで対応します。</div></div>}
+        {step === 2 && (
+          <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+            <h2 className="font-bold text-lg">登録内容の確認</h2>
+            <dl className="space-y-3 text-sm">
+              <Summary label="スポット名" value={form.title} />
+              <Summary
+                label="カテゴリ"
+                value={CATEGORIES.find((category) => category.id === form.category)?.label ?? ''}
+              />
+              <Summary label="エリア" value={form.area} />
+              <Summary
+                label="位置情報"
+                value={form.latitude && form.longitude ? `${form.latitude}, ${form.longitude}` : ''}
+              />
+            </dl>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-800">
+              登録後すぐにスポットとして公開します。クエストとミッションの作成は、専用の作成フローで対応します。
+            </div>
+          </div>
+        )}
 
         {formError && <p className="mt-6 text-sm text-destructive">{formError}</p>}
-        <div className="flex items-center justify-between mt-8"><Button type="button" variant="ghost" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="rounded-xl">戻る</Button><div className="flex gap-1">{STEPS.map((label, index) => <div key={label} className={cn('w-2 h-2 rounded-full transition-all', index === step ? 'bg-primary w-5' : index < step ? 'bg-primary' : 'bg-border')} />)}</div>{step < STEPS.length - 1 ? <Button type="button" className="quest-gradient text-white border-0 rounded-xl" onClick={() => setStep((current) => Math.min(STEPS.length - 1, current + 1))}>次へ <ChevronRight className="w-4 h-4 ml-1" /></Button> : <Button type="button" className="amber-gradient text-white border-0 rounded-xl" onClick={handleSubmit} disabled={isSubmitting}>{isSubmitting ? '登録中…' : '登録する'}</Button>}</div>
+        <div className="flex items-center justify-between mt-8">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setStep((current) => Math.max(0, current - 1))}
+            disabled={step === 0}
+            className="rounded-xl"
+          >
+            戻る
+          </Button>
+          <div className="flex gap-1">
+            {STEPS.map((label, index) => (
+              <div
+                key={label}
+                className={cn(
+                  'w-2 h-2 rounded-full transition-all',
+                  index === step ? 'bg-primary w-5' : index < step ? 'bg-primary' : 'bg-border'
+                )}
+              />
+            ))}
+          </div>
+          {step < STEPS.length - 1 ? (
+            <Button
+              type="button"
+              className="quest-gradient text-white border-0 rounded-xl"
+              onClick={() => setStep((current) => Math.min(STEPS.length - 1, current + 1))}
+            >
+              次へ <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              className="amber-gradient text-white border-0 rounded-xl"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? '登録中…' : '登録する'}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function Field({ children, label, required = false }: { children: React.ReactNode; label: string; required?: boolean }) {
-  return <div className="space-y-2"><Label className="font-medium">{label} {required && <span className="text-destructive">*</span>}</Label>{children}</div>;
+function Field({
+  children,
+  label,
+  required = false,
+}: {
+  children: React.ReactNode;
+  label: string;
+  required?: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label className="font-medium">
+        {label} {required && <span className="text-destructive">*</span>}
+      </Label>
+      {children}
+    </div>
+  );
 }
 
 function Summary({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-start gap-2 pb-3 border-b border-border"><dt className="text-muted-foreground w-24 flex-shrink-0">{label}</dt><dd className="text-foreground font-medium">{value || '（未入力）'}</dd></div>;
+  return (
+    <div className="flex items-start gap-2 pb-3 border-b border-border">
+      <dt className="text-muted-foreground w-24 flex-shrink-0">{label}</dt>
+      <dd className="text-foreground font-medium">{value || '（未入力）'}</dd>
+    </div>
+  );
 }

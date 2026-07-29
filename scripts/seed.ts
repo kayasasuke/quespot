@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { MOCK_QUESTS } from '../src/lib/mock-data';
 import * as schema from '../src/infrastructure/db/schema';
+import { MOCK_QUESTS } from '../src/lib/mock-data';
 
 const databaseUrl = process.env.DATABASE_URL_DIRECT ?? process.env.DATABASE_URL;
 

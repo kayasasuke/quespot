@@ -1,7 +1,7 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 import { getAuth } from '@/modules/identity/infrastructure/auth';
 import { CreateSpotSubmission } from './application/create-spot-submission';
@@ -38,7 +38,9 @@ export async function createSpotSubmissionAction(
 
   try {
     const value = parsed.data;
-    const submission = await new CreateSpotSubmission(new DrizzleSpotSubmissionRepository()).execute({
+    const submission = await new CreateSpotSubmission(
+      new DrizzleSpotSubmissionRepository()
+    ).execute({
       title: value.title,
       description: [value.shortDescription, value.description].filter(Boolean).join('\n\n'),
       category: value.category,
