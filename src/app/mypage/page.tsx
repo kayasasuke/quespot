@@ -10,9 +10,15 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
+import { headers } from 'next/headers';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import SignOutButton from '@/components/auth/SignOutButton';
 import { Button } from '@/components/ui/button';
 import { MOCK_QUESTS, MOCK_USER } from '@/lib/mock-data';
+import { getAuth } from '@/modules/identity/infrastructure/auth';
+
+export const dynamic = 'force-dynamic';
 
 function ProgressBar({ value, className }: { value: number; className?: string }) {
   return (
@@ -52,8 +58,11 @@ const LEADERBOARD = [
   { rank: 5, name: '歴史探偵ソウ', points: 2560, quests: 4, avatar: '🔍' },
 ];
 
-export default function MyPage() {
-  const user = MOCK_USER;
+export default async function MyPage() {
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  if (!session?.user) redirect('/sign-in?callbackUrl=/mypage');
+
+  const user = { ...MOCK_USER, name: session.user.name };
   const xpProgress = (user.xp / user.nextLevelXp) * 100;
   const completedQuests = MOCK_QUESTS.slice(0, user.completedQuests);
   const earnedBadges = user.badges.filter((b) => b.earnedAt);
@@ -93,6 +102,7 @@ export default function MyPage() {
                 </div>
               </div>
             </div>
+            <SignOutButton />
           </div>
 
           <div className="grid grid-cols-3 gap-2 mt-5">

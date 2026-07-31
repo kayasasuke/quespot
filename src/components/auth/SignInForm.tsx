@@ -1,6 +1,7 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { authClient } from '@/modules/identity/infrastructure/auth-client';
 
@@ -11,9 +12,12 @@ interface SignInFormProps {
 }
 
 export default function SignInForm({ googleEnabled }: SignInFormProps) {
+  const searchParams = useSearchParams();
   const [mode, setMode] = useState<Mode>('sign-in');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestedCallbackURL = searchParams.get('callbackUrl');
+  const callbackURL = requestedCallbackURL?.startsWith('/') ? requestedCallbackURL : '/';
 
   async function handleSubmit(formData: FormData) {
     setPending(true);
@@ -25,8 +29,8 @@ export default function SignInForm({ googleEnabled }: SignInFormProps) {
 
     const result =
       mode === 'sign-in'
-        ? await authClient.signIn.email({ email, password, callbackURL: '/' })
-        : await authClient.signUp.email({ email, password, name, callbackURL: '/' });
+        ? await authClient.signIn.email({ email, password, callbackURL })
+        : await authClient.signUp.email({ email, password, name, callbackURL });
 
     if (result.error) {
       setError(result.error.message ?? '認証に失敗しました');
@@ -34,7 +38,7 @@ export default function SignInForm({ googleEnabled }: SignInFormProps) {
       return;
     }
 
-    window.location.assign('/');
+    window.location.assign(callbackURL);
   }
 
   async function signInWithGoogle() {
@@ -42,7 +46,7 @@ export default function SignInForm({ googleEnabled }: SignInFormProps) {
     setError(null);
     const result = await authClient.signIn.social({
       provider: 'google',
-      callbackURL: '/',
+      callbackURL,
     });
     if (result.error) {
       setError(result.error.message ?? 'Googleログインを開始できませんでした');
