@@ -3,6 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { z } from 'zod';
+import {
+  getSupabaseStorageBucket,
+  getSupabaseStorageClient,
+} from '@/infrastructure/supabase/storage';
 import { getAuth } from '@/modules/identity/infrastructure/auth';
 import { CreateSpotSubmission } from './application/create-spot-submission';
 import { spotCategories } from './domain/spot-submission';
@@ -20,17 +24,55 @@ const createSpotSubmissionSchema = z.object({
   bestTime: z.string().trim().max(200),
   seasonalNote: z.string().trim().max(500),
   tags: z.string().max(500),
+  imageUrl: z.string().url(),
 });
 
 export type CreateSpotSubmissionActionInput = z.input<typeof createSpotSubmissionSchema>;
 export type CreateSpotSubmissionActionResult =
   | { ok: true; id: string }
   | { ok: false; code: 'AUTHENTICATION_REQUIRED' | 'VALIDATION_ERROR' | 'UNKNOWN_ERROR' };
+export type UploadSpotImageActionResult =
+  | { ok: true; url: string }
+  | { ok: false; code: 'AUTHENTICATION_REQUIRED' | 'INVALID_FILE' | 'UPLOAD_FAILED' };
+
+const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+async function getSessionUser() {
+  return getAuth().api.getSession({ headers: await headers() });
+}
+
+export async function uploadSpotImageAction(
+  formData: FormData
+): Promise<UploadSpotImageActionResult> {
+  const session = await getSessionUser();
+  if (!session?.user) return { ok: false, code: 'AUTHENTICATION_REQUIRED' };
+  const file = formData.get('file');
+  if (
+    !(file instanceof File) ||
+    file.size === 0 ||
+    file.size > MAX_IMAGE_SIZE_BYTES ||
+    !ACCEPTED_IMAGE_TYPES.has(file.type)
+  )
+    return { ok: false, code: 'INVALID_FILE' };
+
+  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+  const path = `spots/${session.user.id}/${crypto.randomUUID()}.${extension}`;
+  const storage = getSupabaseStorageClient();
+  const { error } = await storage.storage
+    .from(getSupabaseStorageBucket())
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (error) return { ok: false, code: 'UPLOAD_FAILED' };
+  return {
+    ok: true,
+    url: storage.storage.from(getSupabaseStorageBucket()).getPublicUrl(path).data.publicUrl,
+  };
+}
 
 export async function createSpotSubmissionAction(
   input: CreateSpotSubmissionActionInput
 ): Promise<CreateSpotSubmissionActionResult> {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const session = await getSessionUser();
   if (!session?.user) return { ok: false, code: 'AUTHENTICATION_REQUIRED' };
 
   const parsed = createSpotSubmissionSchema.safeParse(input);
@@ -50,7 +92,7 @@ export async function createSpotSubmissionAction(
         longitude: value.longitude,
         address: value.address,
       },
-      media: [{ id: 'placeholder', type: 'image', url: '/spot-placeholder.svg' }],
+      media: [{ id: 'image', type: 'image', url: value.imageUrl }],
       tags: value.tags
         .split(',')
         .map((tag) => tag.trim())

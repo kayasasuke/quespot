@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, ChevronRight, Info, MapPin } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Info, MapPin, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { SpotCategory } from '@/modules/submissions/domain/spot-submission';
-import { createSpotSubmissionAction } from '@/modules/submissions/server-actions';
+import {
+  createSpotSubmissionAction,
+  uploadSpotImageAction,
+} from '@/modules/submissions/server-actions';
 
 const CATEGORIES = [
   { id: 'nature', label: '自然・景色', emoji: '🌿' },
@@ -43,6 +46,7 @@ export default function RegisterSpotPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [form, setForm] = useState(emptyForm);
 
   const setField = (key: keyof typeof emptyForm, value: string) =>
@@ -65,12 +69,29 @@ export default function RegisterSpotPage() {
       return;
     }
 
+    if (!imageFile) {
+      setFormError('スポットの写真を1枚選択してください。');
+      return;
+    }
     setIsSubmitting(true);
+    const imageFormData = new FormData();
+    imageFormData.set('file', imageFile);
+    const upload = await uploadSpotImageAction(imageFormData);
+    if (!upload.ok) {
+      setIsSubmitting(false);
+      setFormError(
+        upload.code === 'INVALID_FILE'
+          ? 'PNG、JPG、WEBP形式で10MB以下の画像を選択してください。'
+          : '画像のアップロードに失敗しました。'
+      );
+      return;
+    }
     const result = await createSpotSubmissionAction({
       ...form,
       category: form.category as SpotCategory,
       latitude,
       longitude,
+      imageUrl: upload.url,
     });
     setIsSubmitting(false);
 
@@ -220,10 +241,21 @@ export default function RegisterSpotPage() {
             </div>
             <div className="bg-card border border-border rounded-2xl p-6">
               <h2 className="font-bold text-lg text-foreground mb-2">写真</h2>
-              <p className="rounded-xl bg-muted p-5 text-sm text-muted-foreground">
-                写真アップロードはSupabase
-                Storage連携のPRで追加します。現時点では保存時に既定画像を設定します。
-              </p>
+              <label className="block rounded-xl border-2 border-dashed border-border p-5 text-center cursor-pointer hover:border-primary/50">
+                <Upload className="mx-auto mb-2 size-6 text-primary" />
+                <span className="block text-sm font-medium">
+                  {imageFile ? imageFile.name : '写真を選択'}
+                </span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  PNG、JPG、WEBP（最大10MB）
+                </span>
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
+                />
+              </label>
             </div>
           </div>
         )}
