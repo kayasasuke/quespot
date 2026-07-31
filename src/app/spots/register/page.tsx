@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, ChevronRight, Info, MapPin, Upload } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Info, LocateFixed, MapPin, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -47,10 +47,31 @@ export default function RegisterSpotPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
   const [form, setForm] = useState(emptyForm);
 
   const setField = (key: keyof typeof emptyForm, value: string) =>
     setForm((previous) => ({ ...previous, [key]: value }));
+
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setFormError('このブラウザは位置情報に対応していません。');
+      return;
+    }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setField('latitude', coords.latitude.toFixed(6));
+        setField('longitude', coords.longitude.toFixed(6));
+        setIsLocating(false);
+      },
+      () => {
+        setFormError('位置情報を取得できませんでした。ブラウザの許可設定を確認してください。');
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10_000 }
+    );
+  };
 
   const handleSubmit = async () => {
     setFormError(null);
@@ -300,6 +321,15 @@ export default function RegisterSpotPage() {
                   />
                 </Field>
               </div>
+              <button
+                type="button"
+                onClick={useCurrentLocation}
+                disabled={isLocating}
+                className="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold text-primary disabled:opacity-50"
+              >
+                <LocateFixed className="size-4" />
+                {isLocating ? '位置情報を取得中…' : '現在地から座標を入力'}
+              </button>
               <div className="space-y-2">
                 <p className="text-sm font-medium">位置をマップで確認（地図連携は今後対応）</p>
                 <div className="relative bg-muted rounded-xl h-40 flex items-center justify-center">
@@ -308,6 +338,16 @@ export default function RegisterSpotPage() {
                     <p className="text-xs text-muted-foreground">緯度・経度を入力してください</p>
                   </div>
                 </div>
+                {form.latitude && form.longitude && (
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${form.latitude},${form.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block text-right text-xs font-medium text-primary hover:underline"
+                  >
+                    Google Mapsで確認
+                  </a>
+                )}
               </div>
               <Field label="ベストタイム">
                 <Input
