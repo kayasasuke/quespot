@@ -3,6 +3,7 @@
 import { Bell, Compass, Map, PlusCircle, Search, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { authClient } from '@/modules/identity/infrastructure/auth-client';
 
 const PAGE_TITLES: Record<string, string> = {
   '/': '',
@@ -15,8 +16,11 @@ const PAGE_TITLES: Record<string, string> = {
 
 export default function MobileHeader() {
   const pathname = usePathname();
+  const { data: session } = authClient.useSession();
   const isHome = pathname === '/';
   const title = PAGE_TITLES[pathname] ?? '';
+  const accountLabel = session?.user ? 'マイページ' : 'ログイン';
+  const accountInitial = session?.user?.name?.trim().slice(0, 1).toUpperCase() ?? 'U';
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 bg-card/95 backdrop-blur-xl border-b border-border/60 h-14 md:h-16">
@@ -50,10 +54,10 @@ export default function MobileHeader() {
               </button>
               <Link
                 href="/mypage"
-                aria-label="マイページ"
+                aria-label={accountLabel}
                 className="w-8 h-8 rounded-full quest-gradient flex items-center justify-center text-white font-bold text-xs ml-1 touch-item shadow-sm"
               >
-                U
+                {accountInitial}
               </Link>
             </div>
           </>
@@ -76,10 +80,10 @@ export default function MobileHeader() {
             <h1 className="font-bold text-base text-foreground">{title}</h1>
             <Link
               href="/mypage"
-              aria-label="マイページ"
+              aria-label={accountLabel}
               className="md:hidden w-8 h-8 rounded-full quest-gradient flex items-center justify-center text-white font-bold text-xs touch-item shadow-sm"
             >
-              U
+              {accountInitial}
             </Link>
           </>
         )}
@@ -89,7 +93,7 @@ export default function MobileHeader() {
             { href: '/quests/register', label: 'クエスト作成', icon: PlusCircle },
             { href: '/spots', label: 'スポット', icon: Map },
             { href: '/spots/register', label: 'スポット登録', icon: PlusCircle },
-            { href: '/mypage', label: 'マイページ', icon: User },
+            { href: '/mypage', label: accountLabel, icon: User },
           ].map(({ href, label, icon: Icon }) => (
             <Link
               key={href}

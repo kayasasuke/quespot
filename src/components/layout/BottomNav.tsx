@@ -4,20 +4,23 @@ import { Compass, Flame, PlusCircle, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { authClient } from '@/modules/identity/infrastructure/auth-client';
 
 const tabs = [
   { href: '/', label: 'ホーム', icon: Flame },
   { href: '/quests', label: 'クエスト', icon: Compass },
   { href: '/spots/register', label: '登録', icon: PlusCircle, accent: true },
-  { href: '/mypage', label: 'マイページ', icon: User },
 ];
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const { data: session } = authClient.useSession();
+  const accountLabel = session?.user ? 'マイページ' : 'ログイン';
+  const navigationTabs = [...tabs, { href: '/mypage', label: accountLabel, icon: User }];
 
   return (
     <nav className="bottom-nav fixed bottom-0 inset-x-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border/60 flex md:hidden items-start justify-around px-2 pt-2">
-      {tabs.map(({ href, label, icon: Icon, accent }) => {
+      {navigationTabs.map(({ href, label, icon: Icon, accent }) => {
         const active = href === '/' ? pathname === href : pathname.startsWith(href);
         return (
           <Link
