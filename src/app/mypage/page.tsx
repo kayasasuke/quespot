@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { MOCK_QUESTS, MOCK_USER } from '@/lib/mock-data';
 import { getAuth } from '@/modules/identity/infrastructure/auth';
 
+export const dynamic = 'force-dynamic';
+
 function ProgressBar({ value, className }: { value: number; className?: string }) {
   return (
     <div className={`relative overflow-hidden rounded-full bg-muted ${className ?? 'h-2'}`}>
