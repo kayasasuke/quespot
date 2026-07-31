@@ -5,11 +5,20 @@ import { useState } from 'react';
 import type { Spot } from '@/lib/types';
 import { createQuestAction } from '@/modules/quests/create-server-action';
 
+type MissionDraft = {
+  title: string;
+  description: string;
+  imageRequired: boolean;
+};
+
+const emptyMission = (): MissionDraft => ({ title: '', description: '', imageRequired: false });
+
 export default function CreateQuestForm({ spots }: { spots: Spot[] }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [missions, setMissions] = useState<MissionDraft[]>([emptyMission()]);
   async function submit(formData: FormData) {
     setPending(true);
     setError(null);
@@ -23,13 +32,7 @@ export default function CreateQuestForm({ spots }: { spots: Spot[] }) {
       distance: String(formData.get('distance') ?? ''),
       tags: String(formData.get('tags') ?? ''),
       spotIds: selected,
-      missions: [
-        {
-          title: String(formData.get('missionTitle') ?? ''),
-          description: String(formData.get('missionDescription') ?? ''),
-          imageRequired: formData.get('imageRequired') === 'on',
-        },
-      ],
+      missions,
     });
     setPending(false);
     if (result.ok) router.push(`/quests/${result.id}`);
@@ -85,12 +88,79 @@ export default function CreateQuestForm({ spots }: { spots: Spot[] }) {
         </div>
       </section>
       <section className="space-y-4 rounded-2xl border bg-card p-5">
-        <h2 className="font-bold">最初のミッション</h2>
-        <Input name="missionTitle" label="タイトル" required />
-        <Textarea name="missionDescription" label="説明" required />
-        <label className="text-sm">
-          <input name="imageRequired" type="checkbox" /> 写真撮影を必須にする
-        </label>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="font-bold">ミッション</h2>
+            <p className="text-sm text-muted-foreground">スポットを巡る順番に追加してください。</p>
+          </div>
+          <button
+            className="rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-muted"
+            onClick={() => setMissions((current) => [...current, emptyMission()])}
+            type="button"
+          >
+            ミッションを追加
+          </button>
+        </div>
+        {missions.map((mission, index) => (
+          <fieldset
+            aria-label={`ミッション ${index + 1}`}
+            className="space-y-4 rounded-xl border p-4"
+            key={index}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-semibold">ミッション {index + 1}</p>
+              {missions.length > 1 && (
+                <button
+                  className="text-sm font-semibold text-destructive hover:underline"
+                  onClick={() =>
+                    setMissions((current) => current.filter((_, itemIndex) => itemIndex !== index))
+                  }
+                  type="button"
+                >
+                  削除
+                </button>
+              )}
+            </div>
+            <Input
+              label="タイトル"
+              onChange={(event) =>
+                setMissions((current) =>
+                  current.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, title: event.target.value } : item
+                  )
+                )
+              }
+              required
+              value={mission.title}
+            />
+            <Textarea
+              label="説明"
+              onChange={(event) =>
+                setMissions((current) =>
+                  current.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, description: event.target.value } : item
+                  )
+                )
+              }
+              required
+              value={mission.description}
+            />
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                checked={mission.imageRequired}
+                onChange={(event) =>
+                  setMissions((current) =>
+                    current.map((item, itemIndex) =>
+                      itemIndex === index ? { ...item, imageRequired: event.target.checked } : item
+                    )
+                  )
+                }
+                type="checkbox"
+              />
+              写真撮影を必須にする
+            </label>
+          </fieldset>
+        ))}
       </section>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <button

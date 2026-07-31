@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 const PAGE_TITLES: Record<string, string> = {
   '/': '',
   '/quests': 'クエストを探す',
+  '/quests/register': 'クエストを作成',
   '/spots': 'スポットを探す',
   '/spots/register': 'スポットを登録',
   '/mypage': 'マイページ',
@@ -85,6 +86,7 @@ export default function MobileHeader() {
         <nav className="hidden md:flex items-center gap-1 ml-auto mr-4">
           {[
             { href: '/quests', label: 'クエスト', icon: Compass },
+            { href: '/quests/register', label: 'クエスト作成', icon: PlusCircle },
             { href: '/spots', label: 'スポット', icon: Map },
             { href: '/spots/register', label: 'スポット登録', icon: PlusCircle },
             { href: '/mypage', label: 'マイページ', icon: User },
