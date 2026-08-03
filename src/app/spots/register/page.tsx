@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle2, ChevronRight, Info, LocateFixed, MapPin, Upload } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { authClient } from '@/modules/identity/infrastructure/auth-client';
 import type { SpotCategory } from '@/modules/submissions/domain/spot-submission';
 import {
   createSpotSubmissionAction,
@@ -42,13 +44,38 @@ const emptyForm = {
 
 export default function RegisterSpotPage() {
   const router = useRouter();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [requiresSignIn, setRequiresSignIn] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [form, setForm] = useState(emptyForm);
+
+  if (isSessionPending) {
+    return <div className="min-h-screen" aria-busy="true" />;
+  }
+
+  if (!session?.user) {
+    return (
+      <div className="min-h-screen px-4 py-20">
+        <section className="mx-auto max-w-md rounded-2xl border bg-card p-6 text-center shadow-sm">
+          <h1 className="text-2xl font-black">スポットを登録するにはログインが必要です</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            ログインまたは新規登録すると、写真付きのスポットを投稿できます。
+          </p>
+          <Button className="mt-6 w-full" asChild>
+            <Link href="/sign-in?callbackUrl=/spots/register">ログイン・新規登録へ進む</Link>
+          </Button>
+          <Button className="mt-3 w-full" variant="outline" asChild>
+            <Link href="/spots">スポット一覧へ戻る</Link>
+          </Button>
+        </section>
+      </div>
+    );
+  }
 
   const setField = (key: keyof typeof emptyForm, value: string) =>
     setForm((previous) => ({ ...previous, [key]: value }));
@@ -75,6 +102,7 @@ export default function RegisterSpotPage() {
 
   const handleSubmit = async () => {
     setFormError(null);
+    setRequiresSignIn(false);
     const latitude = Number(form.latitude);
     const longitude = Number(form.longitude);
     if (
@@ -100,6 +128,11 @@ export default function RegisterSpotPage() {
     const upload = await uploadSpotImageAction(imageFormData);
     if (!upload.ok) {
       setIsSubmitting(false);
+      if (upload.code === 'AUTHENTICATION_REQUIRED') {
+        setRequiresSignIn(true);
+        setFormError('スポットを登録するにはログインが必要です。');
+        return;
+      }
       setFormError(
         upload.code === 'INVALID_FILE'
           ? 'PNG、JPG、WEBP形式で10MB以下の画像を選択してください。'
@@ -121,7 +154,8 @@ export default function RegisterSpotPage() {
       return;
     }
     if (result.code === 'AUTHENTICATION_REQUIRED') {
-      router.push('/sign-in?callbackUrl=/spots/register');
+      setRequiresSignIn(true);
+      setFormError('スポットを登録するにはログインが必要です。');
       return;
     }
     setFormError(
@@ -402,7 +436,20 @@ export default function RegisterSpotPage() {
           </div>
         )}
 
-        {formError && <p className="mt-6 text-sm text-destructive">{formError}</p>}
+        {formError && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3">
+            <p className="text-sm text-destructive">{formError}</p>
+            {requiresSignIn && (
+              <Button
+                onClick={() => router.push('/sign-in?callbackUrl=/spots/register')}
+                size="sm"
+                type="button"
+              >
+                ログインへ進む
+              </Button>
+            )}
+          </div>
+        )}
         <div className="flex items-center justify-between mt-8">
           <Button
             type="button"
