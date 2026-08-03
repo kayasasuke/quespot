@@ -1,9 +1,10 @@
 'use client';
 
-import { CheckCircle2, ChevronRight, Info, LocateFixed, MapPin, Upload } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Info, LocateFixed, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import SpotLocationPicker from '@/components/spots/SpotLocationPicker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,6 +43,12 @@ const emptyForm = {
   tags: '',
 };
 
+type LocationSearchResult = {
+  label: string;
+  latitude: number;
+  longitude: number;
+};
+
 export default function RegisterSpotPage() {
   const router = useRouter();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
@@ -52,6 +59,9 @@ export default function RegisterSpotPage() {
   const [requiresSignIn, setRequiresSignIn] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [isSearchingLocation, setIsSearchingLocation] = useState(false);
+  const [locationQuery, setLocationQuery] = useState('');
+  const [locationResults, setLocationResults] = useState<LocationSearchResult[]>([]);
   const [form, setForm] = useState(emptyForm);
 
   if (isSessionPending) {
@@ -79,6 +89,10 @@ export default function RegisterSpotPage() {
 
   const setField = (key: keyof typeof emptyForm, value: string) =>
     setForm((previous) => ({ ...previous, [key]: value }));
+  const parsedLatitude = Number(form.latitude);
+  const parsedLongitude = Number(form.longitude);
+  const selectedLatitude = Number.isFinite(parsedLatitude) ? parsedLatitude : null;
+  const selectedLongitude = Number.isFinite(parsedLongitude) ? parsedLongitude : null;
 
   const useCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -86,18 +100,74 @@ export default function RegisterSpotPage() {
       return;
     }
     setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setField('latitude', coords.latitude.toFixed(6));
-        setField('longitude', coords.longitude.toFixed(6));
-        setIsLocating(false);
-      },
-      () => {
-        setFormError('位置情報を取得できませんでした。ブラウザの許可設定を確認してください。');
-        setIsLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10_000 }
-    );
+    const setLocation = ({ coords }: GeolocationPosition) => {
+      setField('latitude', coords.latitude.toFixed(6));
+      setField('longitude', coords.longitude.toFixed(6));
+      setIsLocating(false);
+    };
+    const showLocationError = (error: GeolocationPositionError) => {
+      const message = {
+        [error.PERMISSION_DENIED]:
+          '位置情報の利用が許可されていません。ブラウザの許可設定を確認してください。',
+        [error.POSITION_UNAVAILABLE]:
+          '現在地を取得できませんでした。通信状況を確認するか、地図をクリックして指定してください。',
+        [error.TIMEOUT]: '現在地の取得が時間切れになりました。地図をクリックして指定してください。',
+      }[error.code];
+      setFormError(message ?? '現在地を取得できませんでした。地図をクリックして指定してください。');
+      setIsLocating(false);
+    };
+    const requestPosition = (options: PositionOptions, retryWithLowAccuracy: boolean) => {
+      navigator.geolocation.getCurrentPosition(
+        setLocation,
+        (error) => {
+          if (retryWithLowAccuracy && error.code !== error.PERMISSION_DENIED) {
+            requestPosition(
+              { enableHighAccuracy: false, maximumAge: 300_000, timeout: 15_000 },
+              false
+            );
+            return;
+          }
+          showLocationError(error);
+        },
+        options
+      );
+    };
+    requestPosition({ enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 }, true);
+  };
+
+  const searchLocation = async () => {
+    const query = locationQuery.trim();
+    if (query.length < 2) {
+      setFormError('検索語を2文字以上入力してください。');
+      return;
+    }
+
+    setFormError(null);
+    setIsSearchingLocation(true);
+    setLocationResults([]);
+    try {
+      const response = await fetch(`/api/geocoding/search?q=${encodeURIComponent(query)}`);
+      if (!response.ok) throw new Error('SEARCH_FAILED');
+      const data = (await response.json()) as { results: LocationSearchResult[] };
+      setLocationResults(data.results);
+      if (data.results.length === 0)
+        setFormError('該当する場所が見つかりませんでした。検索語を変えてください。');
+    } catch {
+      setFormError('場所の検索に失敗しました。時間をおいて再度お試しください。');
+    } finally {
+      setIsSearchingLocation(false);
+    }
+  };
+
+  const selectLocation = (result: LocationSearchResult) => {
+    setForm((previous) => ({
+      ...previous,
+      address: result.label,
+      latitude: result.latitude.toFixed(6),
+      longitude: result.longitude.toFixed(6),
+    }));
+    setLocationQuery(result.label);
+    setLocationResults([]);
   };
 
   const handleSubmit = async () => {
@@ -364,22 +434,70 @@ export default function RegisterSpotPage() {
                 <LocateFixed className="size-4" />
                 {isLocating ? '位置情報を取得中…' : '現在地から座標を入力'}
               </button>
-              <div className="space-y-2">
-                <p className="text-sm font-medium">位置をマップで確認（地図連携は今後対応）</p>
-                <div className="relative bg-muted rounded-xl h-40 flex items-center justify-center">
-                  <div className="text-center">
-                    <MapPin className="w-8 h-8 text-primary mx-auto mb-2" />
-                    <p className="text-xs text-muted-foreground">緯度・経度を入力してください</p>
-                  </div>
+              <div className="space-y-2 rounded-xl border bg-muted/30 p-4">
+                <Label htmlFor="location-search">場所を簡易検索</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="location-search"
+                    onChange={(event) => setLocationQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void searchLocation();
+                      }
+                    }}
+                    placeholder="例：東京駅、上野公園"
+                    value={locationQuery}
+                  />
+                  <Button
+                    disabled={isSearchingLocation}
+                    onClick={() => void searchLocation()}
+                    type="button"
+                    variant="outline"
+                  >
+                    {isSearchingLocation ? '検索中…' : '検索'}
+                  </Button>
                 </div>
+                {locationResults.length > 0 && (
+                  <ul className="divide-y rounded-lg border bg-card">
+                    {locationResults.map((result) => (
+                      <li key={`${result.latitude}-${result.longitude}`}>
+                        <button
+                          className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
+                          onClick={() => selectLocation(result)}
+                          type="button"
+                        >
+                          {result.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  検索は明示的に実行した場合のみ行われます。候補を選ぶと住所と地図位置に反映されます。
+                </p>
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">地図から位置を指定</p>
+                <SpotLocationPicker
+                  latitude={selectedLatitude}
+                  longitude={selectedLongitude}
+                  onLocationChange={({ latitude: nextLatitude, longitude: nextLongitude }) =>
+                    setForm((previous) => ({
+                      ...previous,
+                      latitude: nextLatitude.toFixed(6),
+                      longitude: nextLongitude.toFixed(6),
+                    }))
+                  }
+                />
                 {form.latitude && form.longitude && (
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${form.latitude},${form.longitude}`}
+                    href={`https://www.openstreetmap.org/?mlat=${form.latitude}&mlon=${form.longitude}#map=17/${form.latitude}/${form.longitude}`}
                     target="_blank"
                     rel="noreferrer"
                     className="block text-right text-xs font-medium text-primary hover:underline"
                   >
-                    Google Mapsで確認
+                    OpenStreetMapで開く
                   </a>
                 )}
               </div>
