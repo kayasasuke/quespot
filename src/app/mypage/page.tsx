@@ -14,6 +14,7 @@ export default async function MyPage() {
   const dashboard = await new DrizzleMyPageRepository(session.user.id).getDashboard();
   const profile = dashboard.profile;
   const completed = dashboard.progress.filter((item) => item.isCompleted).length;
+  const inProgress = dashboard.progress.filter((item) => !item.isCompleted);
 
   return (
     <main className="min-h-screen">
@@ -46,9 +47,10 @@ export default async function MyPage() {
           title="進行中のクエスト"
           icon={<Route className="size-4 text-primary" />}
           empty="進行中のクエストはありません。"
+          hasContent={inProgress.length > 0}
         >
           <div className="space-y-2">
-            {dashboard.progress.map((quest) => (
+            {inProgress.map((quest) => (
               <Link
                 key={quest.id}
                 href={`/quests/${quest.id}`}
@@ -70,6 +72,7 @@ export default async function MyPage() {
           title="保存したクエスト"
           icon={<Bookmark className="size-4 text-primary" />}
           empty="保存したクエストはありません。"
+          hasContent={dashboard.saved.length > 0}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             {dashboard.saved.map((quest) => (
@@ -88,6 +91,7 @@ export default async function MyPage() {
           title="登録したスポット"
           icon={<MapPin className="size-4 text-primary" />}
           empty="まだスポットを登録していません。"
+          hasContent={dashboard.registeredSpots.length > 0}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             {dashboard.registeredSpots.map((spot) => (
@@ -118,14 +122,15 @@ function Section({
   title,
   icon,
   empty,
+  hasContent,
   children,
 }: {
   title: string;
   icon: React.ReactNode;
   empty: string;
+  hasContent: boolean;
   children: React.ReactNode;
 }) {
-  const hasContent = Array.isArray(children) ? children.length > 0 : true;
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm">
       <h2 className="mb-3 flex items-center gap-2 font-bold">
