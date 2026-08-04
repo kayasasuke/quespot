@@ -18,8 +18,15 @@ export default function SignOutButton() {
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={signOut} disabled={pending}>
-      <LogOut className="mr-1.5 size-3.5" />
+    <Button
+      className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={signOut}
+      disabled={pending}
+    >
+      <LogOut className="mr-1.5 h-3.5 w-3.5" />
       {pending ? 'ログアウト中…' : 'ログアウト'}
     </Button>
   );

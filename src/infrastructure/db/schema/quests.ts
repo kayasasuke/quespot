@@ -29,6 +29,12 @@ export const publicationStatus = pgEnum('publication_status', [
   'rejected',
   'hidden',
 ]);
+export const questReportReason = pgEnum('quest_report_reason', [
+  'incorrect_information',
+  'inappropriate_content',
+  'closed_or_unavailable',
+  'other',
+]);
 
 export const quests = pgTable(
   'quests',
@@ -148,5 +154,25 @@ export const reviews = pgTable(
   (table) => [
     index('reviews_quest_created_at_idx').on(table.questId, table.createdAt),
     index('reviews_user_id_idx').on(table.userId),
+  ]
+);
+
+export const questReports = pgTable(
+  'quest_reports',
+  {
+    id: text('id').primaryKey(),
+    questId: text('quest_id')
+      .notNull()
+      .references(() => quests.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: questReportReason('reason').notNull(),
+    details: text('details'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('quest_reports_quest_created_at_idx').on(table.questId, table.createdAt),
+    index('quest_reports_user_id_idx').on(table.userId),
   ]
 );

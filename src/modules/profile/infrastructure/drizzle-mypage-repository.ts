@@ -31,6 +31,8 @@ export class DrizzleMyPageRepository {
           id: quests.id,
           title: quests.title,
           thumbnailUrl: quests.thumbnailUrl,
+          category: quests.category,
+          estimatedTime: quests.estimatedTime,
           createdAt: savedQuests.createdAt,
         })
         .from(savedQuests)
@@ -43,6 +45,8 @@ export class DrizzleMyPageRepository {
           id: quests.id,
           title: quests.title,
           thumbnailUrl: quests.thumbnailUrl,
+          category: quests.category,
+          estimatedTime: quests.estimatedTime,
           isCompleted: questProgress.isCompleted,
           completedMissions: questProgress.completedMissions,
           updatedAt: questProgress.updatedAt,

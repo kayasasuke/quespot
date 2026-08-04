@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { getDatabase } from '@/infrastructure/db/client';
-import { missions } from '@/infrastructure/db/schema';
+import { missions, questReports } from '@/infrastructure/db/schema';
 import { getAuth } from '@/modules/identity/infrastructure/auth';
 import { CompleteMission } from './application/complete-mission';
 import { GetQuestProgress } from './application/get-quest-progress';
@@ -75,4 +75,37 @@ export async function completeMissionAction(questId: string, missionId: string) 
   revalidatePath(`/quests/${questId}`);
   revalidatePath('/mypage');
   return progress;
+}
+
+const reportReasons = [
+  'incorrect_information',
+  'inappropriate_content',
+  'closed_or_unavailable',
+  'other',
+] as const;
+
+export async function reportQuestAction({
+  questId,
+  reason,
+  details,
+}: {
+  questId: string;
+  reason: (typeof reportReasons)[number];
+  details: string;
+}) {
+  const userId = await requireUserId();
+  if (!reportReasons.includes(reason)) throw new Error('INVALID_REPORT_REASON');
+
+  const trimmedDetails = details.trim();
+  if (trimmedDetails.length > 1_000) throw new Error('REPORT_DETAILS_TOO_LONG');
+
+  await getDatabase()
+    .insert(questReports)
+    .values({
+      id: crypto.randomUUID(),
+      questId,
+      userId,
+      reason,
+      details: trimmedDetails || null,
+    });
 }
