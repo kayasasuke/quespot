@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import QuestDetailClient from '@/components/quests/QuestDetailClient';
+import { getQuestEngagementAction } from '@/modules/progress/server-actions';
 import { getQuest } from '@/modules/quests/server';
 
 interface Props {
@@ -14,5 +15,5 @@ export default async function QuestDetailPage({ params }: Props) {
 
   if (!quest) notFound();
 
-  return <QuestDetailClient quest={quest} />;
+  return <QuestDetailClient initialEngagement={await getQuestEngagementAction(id)} quest={quest} />;
 }

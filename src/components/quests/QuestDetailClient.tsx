@@ -27,7 +27,11 @@ import { Button } from '@/components/ui/button';
 import { CATEGORY_LABELS } from '@/lib/mock-data';
 import type { Quest } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { completeMissionAction, toggleSavedQuestAction } from '@/modules/progress/server-actions';
+import {
+  completeMissionAction,
+  startQuestAction,
+  toggleSavedQuestAction,
+} from '@/modules/progress/server-actions';
 
 const difficultyConfig = {
   easy: { label: '★ かんたん', className: 'bg-emerald-100 text-emerald-700' },
@@ -37,15 +41,22 @@ const difficultyConfig = {
 
 interface Props {
   quest: Quest;
+  initialEngagement: {
+    saved: boolean;
+    progress: { completedMissionIds: string[] } | null;
+  };
 }
 
-export default function QuestDetailClient({ quest }: Props) {
-  const [completedMissions, setCompletedMissions] = useState<Set<string>>(new Set());
+export default function QuestDetailClient({ initialEngagement, quest }: Props) {
+  const [completedMissions, setCompletedMissions] = useState<Set<string>>(
+    new Set(initialEngagement.progress?.completedMissionIds ?? [])
+  );
   const [expandedMission, setExpandedMission] = useState<string | null>(
     quest.missions[0]?.id ?? null
   );
   const [showHint, setShowHint] = useState<Set<string>>(new Set());
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(initialEngagement.saved);
+  const [started, setStarted] = useState(initialEngagement.progress !== null);
   const [pending, startTransition] = useTransition();
 
   const diff = difficultyConfig[quest.difficulty];
@@ -54,7 +65,7 @@ export default function QuestDetailClient({ quest }: Props) {
 
   const requireSignIn = (error: unknown) => {
     if (error instanceof Error && error.message === 'AUTHENTICATION_REQUIRED') {
-      window.location.assign('/sign-in');
+      window.location.assign(`/sign-in?callbackUrl=/quests/${quest.id}`);
       return true;
     }
     return false;
@@ -84,6 +95,19 @@ export default function QuestDetailClient({ quest }: Props) {
           next.delete(id);
           return next;
         });
+        requireSignIn(error);
+      }
+    });
+  };
+
+  const startQuest = () => {
+    startTransition(async () => {
+      try {
+        const result = await startQuestAction(quest.id);
+        setStarted(true);
+        setCompletedMissions(new Set(result.completedMissionIds));
+        setExpandedMission(quest.missions[0]?.id ?? null);
+      } catch (error) {
         requireSignIn(error);
       }
     });
@@ -266,6 +290,7 @@ export default function QuestDetailClient({ quest }: Props) {
                         onClick={() => setExpandedMission(expanded ? null : mission.id)}
                       >
                         <button
+                          disabled={!started || pending}
                           onClick={(e) => {
                             e.stopPropagation();
                             completeMission(mission.id);
@@ -432,8 +457,12 @@ export default function QuestDetailClient({ quest }: Props) {
           >
             <Bookmark className={cn('w-4 h-4', saved && 'fill-primary text-primary')} />
           </Button>
-          <Button className="flex-1 quest-gradient text-white border-0 font-semibold h-11 rounded-xl shadow-sm hover:opacity-90 transition-all">
-            クエスト開始
+          <Button
+            className="flex-1 quest-gradient text-white border-0 font-semibold h-11 rounded-xl shadow-sm hover:opacity-90 transition-all"
+            onClick={startQuest}
+            disabled={pending || started}
+          >
+            {started ? 'クエストを進行中' : 'クエスト開始'}
           </Button>
         </div>
       </div>

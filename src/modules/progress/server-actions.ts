@@ -7,6 +7,8 @@ import { getDatabase } from '@/infrastructure/db/client';
 import { missions } from '@/infrastructure/db/schema';
 import { getAuth } from '@/modules/identity/infrastructure/auth';
 import { CompleteMission } from './application/complete-mission';
+import { GetQuestProgress } from './application/get-quest-progress';
+import { StartQuest } from './application/start-quest';
 import { ToggleSavedQuest } from './application/toggle-saved-quest';
 import { DrizzleProgressRepository } from './infrastructure/drizzle-progress-repository';
 
@@ -24,6 +26,33 @@ export async function toggleSavedQuestAction(questId: string) {
   revalidatePath(`/quests/${questId}`);
   revalidatePath('/mypage');
   return { saved: savedQuest !== null };
+}
+
+export async function getQuestEngagementAction(questId: string) {
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  if (!session?.user) return { saved: false, progress: null };
+
+  const repository = new DrizzleProgressRepository(session.user.id);
+  const [savedQuest, progress] = await Promise.all([
+    repository.findSavedQuest(questId),
+    new GetQuestProgress(repository).execute(questId),
+  ]);
+  return { saved: savedQuest !== null, progress };
+}
+
+export async function startQuestAction(questId: string) {
+  const userId = await requireUserId();
+  const missionRows = await getDatabase()
+    .select({ id: missions.id })
+    .from(missions)
+    .where(eq(missions.questId, questId));
+  const progress = await new StartQuest(new DrizzleProgressRepository(userId)).execute(
+    questId,
+    missionRows.length
+  );
+  revalidatePath(`/quests/${questId}`);
+  revalidatePath('/mypage');
+  return progress;
 }
 
 export async function completeMissionAction(questId: string, missionId: string) {
