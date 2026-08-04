@@ -24,11 +24,21 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import SpotMapCard from '@/components/quests/SpotMapCard';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import { CATEGORY_LABELS } from '@/lib/mock-data';
 import type { Quest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
   completeMissionAction,
+  reportQuestAction,
   startQuestAction,
   toggleSavedQuestAction,
 } from '@/modules/progress/server-actions';
@@ -47,6 +57,12 @@ interface Props {
   };
 }
 
+type ReportReason =
+  | 'incorrect_information'
+  | 'inappropriate_content'
+  | 'closed_or_unavailable'
+  | 'other';
+
 export default function QuestDetailClient({ initialEngagement, quest }: Props) {
   const [completedMissions, setCompletedMissions] = useState<Set<string>>(
     new Set(initialEngagement.progress?.completedMissionIds ?? [])
@@ -57,6 +73,12 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
   const [showHint, setShowHint] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState(initialEngagement.saved);
   const [started, setStarted] = useState(initialEngagement.progress !== null);
+  const [showStartNotice, setShowStartNotice] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<ReportReason>('incorrect_information');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const diff = difficultyConfig[quest.difficulty];
@@ -107,10 +129,21 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
         setStarted(true);
         setCompletedMissions(new Set(result.completedMissionIds));
         setExpandedMission(quest.missions[0]?.id ?? null);
+        setShowStartNotice(true);
+        document
+          .getElementById('quest-missions')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (error) {
         requireSignIn(error);
       }
     });
+  };
+
+  const scrollToMissions = () => {
+    setExpandedMission(quest.missions[0]?.id ?? null);
+    document
+      .getElementById('quest-missions')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const toggleHint = (id: string) => {
@@ -119,6 +152,26 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
+    });
+  };
+
+  const submitReport = () => {
+    startTransition(async () => {
+      try {
+        setReportError(null);
+        await reportQuestAction({
+          questId: quest.id,
+          reason: reportReason,
+          details: reportDetails,
+        });
+        setReportOpen(false);
+        setReportDetails('');
+        setReportSubmitted(true);
+      } catch (error) {
+        if (!requireSignIn(error)) {
+          setReportError('報告を送信できませんでした。時間をおいて再度お試しください。');
+        }
+      }
     });
   };
 
@@ -252,7 +305,7 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
 
           {/* Missions */}
           {quest.missions.length > 0 && (
-            <div className="bg-card border border-border rounded-2xl p-5">
+            <div className="bg-card border border-border rounded-2xl p-5" id="quest-missions">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-bold text-lg text-foreground">ミッション</h2>
                 <span className="text-sm text-muted-foreground">
@@ -271,6 +324,12 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
                 </div>
               )}
 
+              {showStartNotice && (
+                <div className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-primary">
+                  クエストを開始しました。まずは STEP 1 に挑戦しましょう。
+                </div>
+              )}
+
               <div className="space-y-3">
                 {quest.missions.map((mission) => {
                   const done = completedMissions.has(mission.id);
@@ -285,11 +344,20 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
                         done ? 'bg-emerald-50 border-emerald-200' : 'bg-background border-border'
                       )}
                     >
-                      <button
+                      <div
+                        role="button"
+                        tabIndex={0}
                         className="w-full flex items-center gap-3 p-4 text-left"
                         onClick={() => setExpandedMission(expanded ? null : mission.id)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            setExpandedMission(expanded ? null : mission.id);
+                          }
+                        }}
                       >
                         <button
+                          type="button"
                           disabled={!started || pending}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -329,7 +397,7 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
                         ) : (
                           <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                         )}
-                      </button>
+                      </div>
 
                       {expanded && (
                         <div className="px-4 pb-4 pt-0">
@@ -437,14 +505,70 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
           </div>
 
           {/* Report */}
-          <button className="w-full flex items-center justify-center gap-2 text-xs text-muted-foreground transition-colors py-2 touch-item">
+          <button
+            type="button"
+            className="w-full flex items-center justify-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground py-2 touch-item"
+            onClick={() => {
+              setReportError(null);
+              setReportOpen(true);
+            }}
+          >
             <Flag className="w-3.5 h-3.5" />
             問題を報告する
           </button>
+          {reportSubmitted && (
+            <p className="text-center text-xs text-primary" role="status">
+              ご報告を受け付けました。確認にご協力ありがとうございます。
+            </p>
+          )}
 
           <div className="h-20" />
         </div>
       </div>
+
+      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>クエストの問題を報告</DialogTitle>
+            <DialogDescription>
+              内容を確認し、必要に応じて修正・非公開対応を行います。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <label className="block space-y-1.5 text-sm font-medium">
+              報告理由
+              <select
+                value={reportReason}
+                onChange={(event) => setReportReason(event.target.value as ReportReason)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="incorrect_information">情報が正しくない</option>
+                <option value="closed_or_unavailable">スポットが閉業・利用できない</option>
+                <option value="inappropriate_content">不適切な内容がある</option>
+                <option value="other">その他</option>
+              </select>
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium">
+              詳細（任意）
+              <Textarea
+                value={reportDetails}
+                onChange={(event) => setReportDetails(event.target.value)}
+                maxLength={1000}
+                placeholder="確認に役立つ情報を入力してください"
+              />
+            </label>
+            {reportError && <p className="text-sm text-destructive">{reportError}</p>}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setReportOpen(false)}>
+              キャンセル
+            </Button>
+            <Button type="button" onClick={submitReport} disabled={pending}>
+              {pending ? '送信中…' : '報告を送信'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Fixed Bottom CTA */}
       <div className="fixed bottom-[var(--bottom-nav-height)] md:bottom-0 inset-x-0 w-full px-4 md:px-8 pb-3 pt-2 bg-gradient-to-t from-background via-background to-transparent z-40">
@@ -459,10 +583,10 @@ export default function QuestDetailClient({ initialEngagement, quest }: Props) {
           </Button>
           <Button
             className="flex-1 quest-gradient text-white border-0 font-semibold h-11 rounded-xl shadow-sm hover:opacity-90 transition-all"
-            onClick={startQuest}
-            disabled={pending || started}
+            onClick={started ? scrollToMissions : startQuest}
+            disabled={pending}
           >
-            {started ? 'クエストを進行中' : 'クエスト開始'}
+            {started ? '最初のミッションへ' : 'クエスト開始'}
           </Button>
         </div>
       </div>
